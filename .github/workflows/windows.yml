@@ -4,45 +4,57 @@ name: Windows build
 on:
   workflow_dispatch:
   push:
-    tags: ["v*"]
     branches: [windows-build]
 
 permissions:
   contents: read
 
 jobs:
-  optimised:
+  build:
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
+    env:
+      RUSTFLAGS: -C target-feature=+crt-static # so nobody has to install the Visual C++ runtime first
     steps:
       - uses: actions/checkout@v7
-      - run: rustc -V
-      - shell: bash
+      - name: Build
+        run: cargo build --release --locked -p qwerty-app
+      - name: Check it starts
+        run: ./target/release/qwerty-app.exe --themes
+      - name: Pack
+        shell: pwsh
         run: |
-          for i in 1 2 3; do cargo test --release --locked -p qwerty-app --lib 2>&1 | grep -E "test result|exit code|FAILED|panicked"; done; true
-  older:
-    strategy:
-      fail-fast: false
-      matrix:
-        rust: ["1.90.0", "1.94.0"]
+          New-Item -ItemType Directory Qwerty | Out-Null
+          Copy-Item target/release/qwerty-app.exe, LICENSE, README.md Qwerty
+          Compress-Archive Qwerty Qwerty-windows-x64.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Qwerty-windows-x64
+          path: Qwerty-windows-x64.zip
+      - name: Open the window
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/pal1000/mesa-dist-win/releases/download/25.2.5/mesa3d-25.2.5-release-msvc.7z -OutFile mesa.7z
+          7z x mesa.7z -omesa x64 | Out-Null
+          Copy-Item mesa/x64/*.dll target/release/
+          $env:GALLIUM_DRIVER = "llvmpipe"
+          $p = Start-Process target/release/qwerty-app.exe -PassThru
+          Start-Sleep 25
+          "still running: $(-not $p.HasExited)"
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size)
+          $i.Save("$pwd/screen.png")
+      - uses: actions/upload-artifact@v7
+        with:
+          name: screen
+          path: screen.png
+  tests:
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
+    env:
+      LINK: synchronization.lib
     steps:
       - uses: actions/checkout@v7
-      - run: rustup toolchain install ${{ matrix.rust }} --profile minimal --no-self-update
-      - shell: bash
-        run: |
-          for i in 1 2 3; do cargo +${{ matrix.rust }} test --locked -p qwerty-app --lib 2>&1 | grep -E "^error|test result|exit code|FAILED|panicked"; done; true
-  trace:
-    runs-on: windows-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
-      - run: cargo test --no-run --locked -p qwerty-app --lib
-      - shell: bash
-        run: |
-          exe=$(cargo test --locked -p qwerty-app --lib --no-run 2>&1 | tr -d '\r' | sed -n 's/.*Executable.*(\(.*\)).*/\1/p' | tr '\\' '/')
-          cdb="/c/Program Files (x86)/Windows Kits/10/Debuggers/x64/cdb.exe"; ls -la "$cdb"
-          for t in platform::tests::visual_only_is_a_no_op platform::region_select::tests::clamps_to_the_virtual_screen; do
-            "$cdb" -g -G -c ".lines; .ecxr; r; kb 40; ~*kb 20; lm; q" "$exe" --exact $t 2>&1 | tail -150
-          done; true
+      - run: cargo test --locked -p qwerty-app --no-fail-fast

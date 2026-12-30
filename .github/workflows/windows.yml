@@ -1,0 +1,33 @@
+# Builds the Windows app. Run it from the Actions tab, or push a version tag, then take the zip from the finished run.
+name: Windows build
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    env:
+      RUSTFLAGS: -C target-feature=+crt-static # so nobody has to install the Visual C++ runtime first
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build
+        run: cargo build --release --locked -p qwerty-app
+      - name: Check it starts
+        run: ./target/release/qwerty-app.exe --themes
+      - name: Pack
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory Qwerty | Out-Null
+          Copy-Item target/release/qwerty-app.exe, LICENSE, README.md Qwerty
+          Compress-Archive Qwerty Qwerty-windows-x64.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Qwerty-windows-x64
+          path: Qwerty-windows-x64.zip

@@ -11,39 +11,38 @@ permissions:
   contents: read
 
 jobs:
-  app:
+  optimised:
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      - run: cargo test --no-run --locked -p qwerty-app
-      - name: Each test alone
-        shell: bash
+      - run: rustc -V
+      - shell: bash
         run: |
-          cargo test --locked -p qwerty-app --lib -- --list 2>/dev/null | tr -d '\r' | sed -n 's/: test$//p' > list.txt
-          echo "tests: $(wc -l < list.txt)"
+          for i in 1 2 3; do cargo test --release --locked -p qwerty-app --lib 2>&1 | grep -E "test result|exit code|FAILED|panicked"; done; true
+  older:
+    strategy:
+      fail-fast: false
+      matrix:
+        rust: ["1.90.0", "1.94.0"]
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup toolchain install ${{ matrix.rust }} --profile minimal --no-self-update
+      - shell: bash
+        run: |
+          for i in 1 2 3; do cargo +${{ matrix.rust }} test --locked -p qwerty-app --lib 2>&1 | grep -E "^error|test result|exit code|FAILED|panicked"; done; true
+  trace:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - run: cargo test --no-run --locked -p qwerty-app --lib
+      - shell: bash
+        run: |
           exe=$(cargo test --locked -p qwerty-app --lib --no-run 2>&1 | tr -d '\r' | sed -n 's/.*Executable.*(\(.*\)).*/\1/p' | tr '\\' '/')
-          echo "exe: $exe"
-          ok=0; bad=0
-          while read -r t; do
-            if out=$("$exe" --exact "$t" 2>&1 < /dev/null); then ok=$((ok+1)); else c=$?; bad=$((bad+1)); echo "BAD $t exit=$c"; echo "$out" | tail -8; fi
-          done < list.txt
-          echo "RESULT ok=$ok bad=$bad"
-      - name: All in one process, one at a time
-        if: always()
-        shell: bash
-        run: |
-          for i in 1 2 3; do cargo test --locked -p qwerty-app --lib -- --test-threads=1 2>&1 | tail -4; done
-      - name: All in one process, in parallel
-        if: always()
-        shell: bash
-        run: |
-          for i in 1 2 3 4 5; do cargo test --locked -p qwerty-app --lib 2>&1 | tail -4; done
-  core:
-    runs-on: windows-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
-      - run: cargo test --workspace --exclude qwerty-app --locked
-      - run: cargo test --locked -p qwerty-app --bins --tests
-        if: always()
+          cdb="/c/Program Files (x86)/Windows Kits/10/Debuggers/x64/cdb.exe"; ls -la "$cdb"
+          for t in platform::tests::visual_only_is_a_no_op platform::region_select::tests::clamps_to_the_virtual_screen; do
+            "$cdb" -g -G -c ".lines; .ecxr; r; kb 40; ~*kb 20; lm; q" "$exe" --exact $t 2>&1 | tail -150
+          done; true

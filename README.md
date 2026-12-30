@@ -1,153 +1,70 @@
-# Qwerty
+<p align="center"><img src="docs/banner.jpg" width="100%" alt="Qwerty, your desk is full of buttons now. A hand in a red sleeve knocks on a low-poly desk next to keys that spell QWERTY, and rings spread out from it. Work in progress, for Windows."></p>
 
-**Turn the desk around your laptop into tap zones.** Qwerty listens through
-your microphone, recognises *where* on the desk you tapped from the sound
-alone, and fires an action you assigned to that spot — open an app, run a
-command, speak text, press a hotkey, take a screenshot, and more.
+Tap your desk and your laptop does something. One corner can mute your call, another can take a screenshot, and a third can open your homework.
 
-No cloud. No accounts. Everything runs and stays on your machine.
+There's nothing to stick on the desk. Every spot sounds a little different when you tap it, so Qwerty listens through your laptop's microphone and works out where you tapped.
 
----
+> [!NOTE]
+> Qwerty is a work in progress, and it's Windows only (10 or 11). Expect it to miss a tap now and then.
 
-## Requirements
+## Get it
 
-- **Windows 10 or 11.**
-- **A microphone** — the built-in laptop mic works; an external or USB mic
-  often works better. Qwerty calibrates to whichever mic you pick.
+1. Download `Qwerty-windows-x64.zip` from the [latest release](https://github.com/LabsAmpersand/Qwerty/releases).
+2. Unzip it anywhere and run `qwerty-app.exe`.
+3. Windows may warn you that it doesn't know who made this. That's because we haven't paid for a certificate. Click **More info**, then **Run anyway**.
 
- No .NET, no Python, no Rust toolchain needed
+To remove it, delete the folder. Your settings are in `%APPDATA%\Qwerty`, so delete that too if you want everything gone.
 
-## Install
+## Teach it your desk
 
+The first time you open it, Qwerty walks you through a short setup:
 
-1. Unzip the release anywhere (e.g. your Desktop, or `C:\Tools\Qwerty`).
-2. Run **`qwerty-app.exe`**.
-3. On first launch, Qwerty opens the **calibration wizard** (below).
+1. It checks that it can hear you and the room is quiet enough.
+2. You pick how many spots you want.
+3. You tap each one a few times so it learns the sound.
+4. It tells you if two spots sound too alike.
+5. You make a few noises that shouldn't count, like typing, so they don't set anything off.
 
-To remove it, delete the folder. Your profiles and settings live under
-`%APPDATA%\Qwerty` — delete that too for a completely clean removal.
-
-## First run — calibration
-
-Accuracy comes from teaching Qwerty *your* desk and *your* mic, so the first
-thing it does is walk you through a short guided calibration:
-
-1. **Environment check** — confirms the mic is being heard and the room is
-   quiet enough.
-2. **Zone layout** — you choose how many tap zones you want (e.g. four corners
-   of the trackpad surround, or spots along the desk edge).
-3. **Per-zone capture** — you tap each zone a handful of times so Qwerty learns
-   its sound.
-4. **Consistency check** — Qwerty verifies the zones actually sound distinct
-   from each other, and tells you if two are too alike to separate reliably.
-5. **Negative examples** — a few taps that should *not* trigger anything, so
-   stray knocks and typing don't fire actions.
-6. **Save** — the result is stored as a **profile** you can reuse, rename,
-   duplicate, import, or export.
-
-You can recalibrate any time, and keep **multiple profiles** for different desks
-or mics and switch between them.
-
-## The app
-
-A left-hand rail gives one-click access to five areas:
-
-- **Home** — start/stop listening, see the live input meter, and watch each
-  zone light up as you tap. It also warns you, honestly, when something is off:
-  the mic differs from the one a profile was calibrated on, the input signal is
-  too low, or the system fell behind and dropped audio.
-- **Zones & profiles** — assign an action (or a chain of actions) to each zone,
-  with a per-action **Test** button, and manage your profiles.
-- **Diagnostics** — a live waveform, the classifier's own spectrogram, the
-  feature-space view of your last tap, and a readout of the raw input health
-  (sample rate, applied gain, dropped samples).
-- **Evaluation** — run a guided held-out test and get a confusion matrix and an
-  accuracy report you can keep a history of and export as JSON or CSV.
-- **Settings** — theme, start-with-Windows, the global pause/resume hotkey, and
-  more.
-
-Qwerty also lives in the **system tray**: the tray icon reflects whether it is
-listening, paused, or in an error state, and a **global hotkey** pauses and
-resumes listening from anywhere.
+It saves all this as a profile. You can keep one for each desk or microphone and switch between them.
 
 ## What a tap can do
 
-Each zone can trigger one action or a chain of them:
+- open an app, a file, a folder or a website
+- press a key combination, like `Ctrl+Shift+M`
+- take a screenshot, of everything or just one area
+- run a command
+- copy some text, or read it out loud
+- play a sound or show a notification
 
-| Action | What it does |
-|---|---|
-| **Open app** | Launch a program |
-| **Open file / folder** | Open a path in its default handler |
-| **Open URL** | Open a link in your browser |
-| **Run command** | Run a command line with arguments |
-| **Copy to clipboard** | Put text on the clipboard |
-| **Speak** | Read text aloud (Windows text-to-speech) |
-| **Play sound** | Play a system sound |
-| **Show toast** | Pop a Windows notification |
-| **Send keystroke** | Press a key combination (e.g. `Ctrl+Shift+M`) |
-| **Screenshot** | Capture the screen or a selected region |
-| **Visual only** | Just light up the zone — useful while calibrating |
+You can chain a few together on one spot, and there's a **Test** button on each so you don't have to keep knocking.
 
-## Themes
+Qwerty sits by the clock while it's running, and a hotkey pauses it from anywhere.
 
-Eight themes, including a system-following mode, a high-contrast theme, and a
-see-through "glass" look: **System, Daylight, Midnight, Aurora, High Contrast,
-Ember, Grape, Translucent**.
+## Does it record me?
 
-## Privacy
+No. Qwerty listens for taps and doesn't save the sound or send it anywhere. There's no account, and it doesn't use the internet. Your profiles are plain files on your own computer.
 
-Qwerty is **local-only by design**. It makes **no network calls** — no
-telemetry, no update check, no upload. Audio is analysed on the fly to detect
-taps and is never recorded to disk or sent anywhere. Your profiles and reports
-are plain, human-readable JSON files under `%APPDATA%\Qwerty`.
+## When it doesn't work
 
-## Troubleshooting
+- "Calibrated for one microphone, but another is active": a tap sounds different on every microphone. Go through setup again, or switch to the profile you made with this one.
+- "Low mic signal": move the microphone closer, or turn it up in Windows sound settings.
+- "Audio samples dropped": your computer is falling behind. Close something heavy.
+- Nothing happens at all: open **Diagnostics** and tap. It shows which spot it thinks you hit. If two overlap, set them up again further apart.
 
-Qwerty tries to tell you *why* something isn't working rather than fail quietly:
+## Build it yourself
 
-- **"Recalibrate — the mic changed."** A tap's sound is specific to the mic, so
-  a profile calibrated on one mic isn't trusted on another. Recalibrate on the
-  current mic, or switch to a profile made for it.
-- **"Low mic signal."** Qwerty is boosting the input hard to hear the desk.
-  Move the mic closer to the tap zones, or raise its input level in Windows
-  sound settings.
-- **"Audio samples dropped."** The system fell behind and some taps may have
-  been missed. Close heavy background apps.
-- **A tap does nothing.** Open **Diagnostics** and tap: the feature-space view
-  shows whether the tap was accepted and which zone it landed nearest. If zones
-  overlap there, recalibrate with the spots spaced further apart.
-
-## Building from source
-
-You need a recent stable **Rust** toolchain and the MSVC build tools.
+You need [Rust](https://rustup.rs) and the Microsoft C++ build tools.
 
 ```powershell
-# Build and run in development
-cargo run -p qwerty-app
-
-# Run the whole test suite and lints
-cargo test --workspace
-cargo clippy --workspace --all-targets -- -D warnings
-
-# Synthetic DSP stress / acceptance test
-cargo run -p qwerty-core --example soak -- --duration 1800
+cargo run -p qwerty-app              # run it
+cargo test --workspace               # run the tests
+cargo build --release -p qwerty-app  # make target\release\qwerty-app.exe
 ```
 
-### Making a portable release
-
-Qwerty is distributed as a portable folder (no installer, by design — it keeps
-distribution simple and needs no admin rights):
-
-```powershell
-# Optimised build
-cargo build --release -p qwerty-app
-
-# The runnable binary is:
-#   target\release\qwerty-app.exe
-# Zip that .exe together with LICENSE into a folder and share it. The app
-# creates %APPDATA%\Qwerty on first run; nothing else needs to travel with it.
-```
+`crates/qwerty-core` does the listening and learning. `crates/qwerty-app` is the Windows app around it.
 
 ## License
 
-See [LICENSE](LICENSE).
+[Apache 2.0](LICENSE). Made by [Ampersand Labs](https://github.com/LabsAmpersand).
+
+What would you make your desk do? Tell us on [Instagram](https://www.instagram.com/mpersandlabs/).

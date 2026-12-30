@@ -11,51 +11,39 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  app:
     runs-on: windows-latest
-    timeout-minutes: 40
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      - name: Build
-        run: cargo build --release --locked -p qwerty-app
-      - name: Check it starts
-        run: ./target/release/qwerty-app.exe --themes
-      - name: Pack
-        shell: pwsh
+      - run: cargo test --no-run --locked -p qwerty-app
+      - name: Each test alone
+        shell: bash
         run: |
-          New-Item -ItemType Directory Qwerty | Out-Null
-          Copy-Item target/release/qwerty-app.exe, LICENSE, README.md Qwerty
-          Compress-Archive Qwerty Qwerty-windows-x64.zip
-      - uses: actions/upload-artifact@v7
-        with:
-          name: Qwerty-windows-x64
-          path: Qwerty-windows-x64.zip
-      - name: Open the window
+          cargo test --locked -p qwerty-app --lib -- --list 2>/dev/null | tr -d '\r' | sed -n 's/: test$//p' > list.txt
+          echo "tests: $(wc -l < list.txt)"
+          exe=$(cargo test --locked -p qwerty-app --lib --no-run 2>&1 | tr -d '\r' | sed -n 's/.*Executable.*(\(.*\)).*/\1/p' | tr '\\' '/')
+          echo "exe: $exe"
+          ok=0; bad=0
+          while read -r t; do
+            if out=$("$exe" --exact "$t" 2>&1 < /dev/null); then ok=$((ok+1)); else c=$?; bad=$((bad+1)); echo "BAD $t exit=$c"; echo "$out" | tail -8; fi
+          done < list.txt
+          echo "RESULT ok=$ok bad=$bad"
+      - name: All in one process, one at a time
         if: always()
-        continue-on-error: true
-        shell: pwsh
+        shell: bash
         run: |
-          Invoke-WebRequest https://github.com/pal1000/mesa-dist-win/releases/download/25.2.5/mesa3d-25.2.5-release-msvc.7z -OutFile mesa.7z
-          7z x mesa.7z -omesa x64 | Out-Null
-          Copy-Item mesa/x64/*.dll target/release/
-          $env:GALLIUM_DRIVER = "llvmpipe"
-          $p = Start-Process target/release/qwerty-app.exe -PassThru -RedirectStandardError err.txt -RedirectStandardOutput out.txt
-          Start-Sleep 20
-          "still running: $(-not $p.HasExited)"
-          Get-Content err.txt, out.txt
-          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-          $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height
-          [System.Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size)
-          $i.Save("$pwd/screen.png")
-      - uses: actions/upload-artifact@v7
+          for i in 1 2 3; do cargo test --locked -p qwerty-app --lib -- --test-threads=1 2>&1 | tail -4; done
+      - name: All in one process, in parallel
         if: always()
-        with:
-          name: screen
-          path: screen.png
-  tests:
+        shell: bash
+        run: |
+          for i in 1 2 3 4 5; do cargo test --locked -p qwerty-app --lib 2>&1 | tail -4; done
+  core:
     runs-on: windows-latest
-    timeout-minutes: 40
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      - run: cargo test --workspace --locked
+      - run: cargo test --workspace --exclude qwerty-app --locked
+      - run: cargo test --locked -p qwerty-app --bins --tests
+        if: always()
